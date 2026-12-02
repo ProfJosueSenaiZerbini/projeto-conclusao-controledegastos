@@ -35,6 +35,8 @@ router.get('/criar-conta', enviarTela('criar-conta.html'));
 router.get('/esqueci-senha', enviarTela('esqueci-senha.html'));
 router.get('/redefinir-senha', enviarTela('redefinir-senha.html'));
 router.get('/confirmar-email', enviarTela('confirmar-email.html'));
+// Chega pelo link do e-mail de boas-vindas: confirma o cadastro.
+router.get('/confirmar-cadastro', enviarTela('confirmar-cadastro.html'));
 // Chega pelo link do e-mail de exclusão: aberta mesmo sem estar logado.
 router.get('/excluir-conta', enviarTela('excluir-conta.html'));
 router.get('/perfil', enviarTela('perfil.html'));

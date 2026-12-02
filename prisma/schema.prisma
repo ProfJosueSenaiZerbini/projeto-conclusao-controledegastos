@@ -25,6 +25,10 @@ model Usuario {
   email          String   @unique @db.VarChar(100)
   senha          String   @db.VarChar(255)
   data_cadastro  DateTime @default(now())
+  // Vazio = a pessoa ainda não clicou no link de confirmação do cadastro.
+  // Sem confirmar, o login é recusado: é o que impede criar conta com um
+  // e-mail inventado ou de outra pessoa. Ver cadastroController.js.
+  email_confirmado_em DateTime?
 
   contas      Conta[]
   metas       Meta[]
@@ -40,7 +44,10 @@ model Usuario {
 // TOKEN_USUARIO — links enviados por e-mail
 // ================================
 // Cada linha é um link de uso único mandado para o e-mail do usuário.
-// Tipos: 'redefinir_senha', 'trocar_email' e 'excluir_conta'.
+// Tipos: 'redefinir_senha', 'trocar_email', 'excluir_conta',
+// 'confirmar_cadastro' (o link do e-mail de boas-vindas) e
+// 'acompanhar_cadastro' (não vai por e-mail: fica com a tela que está
+// esperando a confirmação, para ela perguntar se já foi confirmado).
 //
 // O banco guarda o HASH do token, nunca o token em si — pelo mesmo
 // motivo da senha: se alguém copiar o banco, não consegue usar os links.

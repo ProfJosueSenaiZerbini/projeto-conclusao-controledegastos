@@ -1,6 +1,8 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../prisma');
+const { normalizarEmail, emailValido } = require('../validacaoEmail');
+const cadastro = require('./cadastroController');
 
 // Remove tudo que não é dígito: "123.456.789-00" vira "12345678900".
 // O banco guarda apenas números; pontos e traços são enfeite de tela.
@@ -91,7 +93,11 @@ const camposPublicos = {
 // POST /api/usuario
 async function criarUsuario(req, res) {
   try {
-    const { nome_usuario, cpf_cnpj, email, senha } = req.body;
+    const { nome_usuario, cpf_cnpj, senha } = req.body;
+    // Normaliza ANTES de validar e de gravar: " teste@gmail.com" e
+    // "teste@gmail.com" precisam virar o mesmo valor, senão a regra de
+    // e-mail único não pega a duplicata.
+    const email = normalizarEmail(req.body.email);
 
     // Validação ANTES de falar com o banco: é mais rápido e devolve
     // uma mensagem que o usuário entende, em vez do erro cru do MySQL.
@@ -101,7 +107,7 @@ async function criarUsuario(req, res) {
       });
     }
 
-    if (!email.includes('@')) {
+    if (!emailValido(email)) {
       return res.status(400).json({ erro: 'Email inválido' });
     }
 
@@ -125,13 +131,25 @@ async function criarUsuario(req, res) {
     // 10 é o equilíbrio recomendado hoje.
     const senhaHash = await bcrypt.hash(senha, 10);
 
-    // Criar o usuário e a Carteira dele são UMA operação só.
+    // Criar o usuário, a Carteira e os links de confirmação são UMA
+    // operação só.
     //
-    // O $transaction garante que ou as duas coisas acontecem, ou nenhuma.
-    // Se a conta falhasse depois do usuário ter sido criado, existiria
-    // alguém cadastrado sem lugar nenhum para registrar dinheiro — e nada
-    // no sistema indicaria o problema.
-    const usuario = await prisma.$transaction(async (tx) => {
+    // O $transaction garante que ou tudo acontece, ou nada. Se a conta
+    // falhasse depois do usuário ter sido criado, existiria alguém
+    // cadastrado sem lugar nenhum para registrar dinheiro — e nada no
+    // sistema indicaria o problema.
+    const { usuario, confirmacao, acompanhar } = await prisma.$transaction(async (tx) => {
+      // Cadastro que NUNCA foi confirmado não segura o e-mail nem o CPF.
+      //
+      // Sem isto, quem digitou o e-mail errado ficaria preso: o CPF já
+      // estaria "em uso" pela conta com o e-mail errado. E qualquer um
+      // poderia bloquear o e-mail de outra pessoa só cadastrando primeiro.
+      // Uma conta não confirmada nunca entrou no sistema, então não há
+      // dado nenhum a perder (o Cascade leva a Carteira e os tokens).
+      await tx.usuario.deleteMany({
+        where: { email_confirmado_em: null, OR: [{ email }, { cpf_cnpj: documento }] },
+      });
+
       const novoUsuario = await tx.usuario.create({
         data: { nome_usuario, cpf_cnpj: documento, email, senha: senhaHash },
         select: camposPublicos,
@@ -145,10 +163,26 @@ async function criarUsuario(req, res) {
         },
       });
 
-      return novoUsuario;
+      return {
+        usuario: novoUsuario,
+        confirmacao: await cadastro.novoLinkDeConfirmacao(tx, novoUsuario.id_usuario),
+        acompanhar: await cadastro.novoAcompanhamento(tx, novoUsuario.id_usuario),
+      };
     });
 
-    res.status(201).json(usuario);
+    // Só manda o e-mail depois do commit: se a transação falhasse, a
+    // pessoa receberia um link para uma conta que não existe.
+    cadastro.enviarLinkDeConfirmacao(usuario, confirmacao.token);
+
+    // A conta existe, mas ainda não entra: o front mostra a tela de espera
+    // e usa o `acompanhar` para saber quando o link for clicado.
+    res.status(201).json({
+      ...usuario,
+      mensagem: `Enviamos um link de confirmação para ${usuario.email}.`,
+      acompanhar,
+      expira_em: confirmacao.expira_em,
+      reenviar_em_segundos: cadastro.ESPERA_REENVIO_SEGUNDOS,
+    });
   } catch (erro) {
     // P2002 = violação de campo @unique (email ou cpf_cnpj já cadastrado).
     // Sem esse tratamento, cairia no 500 genérico e o usuário não saberia o motivo.
@@ -165,7 +199,8 @@ async function criarUsuario(req, res) {
 // POST /api/usuario/login
 async function login(req, res) {
   try {
-    const { email, senha } = req.body;
+    const { senha } = req.body;
+    const email = normalizarEmail(req.body.email);
 
     if (!email || !senha) {
       return res.status(400).json({ erro: 'Email e senha são obrigatórios' });
@@ -187,6 +222,23 @@ async function login(req, res) {
 
     if (!senhaConfere) {
       return res.status(401).json({ erro: 'Email ou senha inválidos' });
+    }
+
+    // Conta ainda não confirmada não entra. Esta conferência vem DEPOIS da
+    // senha de propósito: antes dela, a resposta diferente contaria a
+    // qualquer um que aquele e-mail tem cadastro pendente.
+    //
+    // Quem acertou a senha ganha um token de acompanhamento, para a tela
+    // de espera abrir e oferecer o reenvio — é o caminho de quem fechou a
+    // aba do cadastro e o e-mail não chegou.
+    if (!usuario.email_confirmado_em) {
+      const acompanhar = await cadastro.novoAcompanhamento(prisma, usuario.id_usuario);
+      return res.status(403).json({
+        erro: 'Você ainda não confirmou seu e-mail. Abra o link que enviamos ou peça um novo.',
+        codigo: 'EMAIL_NAO_CONFIRMADO',
+        email: usuario.email,
+        acompanhar,
+      });
     }
 
     // O token guarda só o id. NUNCA colocar senha aqui: o JWT é

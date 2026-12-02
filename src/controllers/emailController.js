@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const prisma = require('../prisma');
 const { enviarEmail } = require('../email');
 const { gerarToken, hashDoToken, urlDoSite, buscarTokenValido } = require('../tokens');
+const { normalizarEmail, emailValido } = require('../validacaoEmail');
 
 // ---- TROCAR O E-MAIL ----
 //
@@ -29,9 +30,6 @@ const PRAZO_MINUTOS = 30;
 
 const linkInvalido = { erro: 'Este link é inválido ou expirou. Peça a troca de novo.' };
 
-function emailValido(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
 
 // POST /api/usuario/:id/email
 // Protegida por autenticar + verificarDono: só o dono da conta pede.
@@ -39,7 +37,7 @@ async function solicitarTrocaEmail(req, res) {
   try {
     const id_usuario = req.usuario.id_usuario;
     const senhaAtual = req.body?.senha_atual;
-    const emailNovo = String(req.body?.email_novo || '').trim().toLowerCase();
+    const emailNovo = normalizarEmail(req.body?.email_novo);
 
     if (!senhaAtual || !emailNovo) {
       return res.status(400).json({ erro: 'Informe o e-mail novo e sua senha atual.' });
@@ -67,8 +65,10 @@ async function solicitarTrocaEmail(req, res) {
     // O e-mail é @unique no banco. Conferir aqui dá uma mensagem clara
     // agora, em vez de um erro só na hora de confirmar o link — quando a
     // pessoa já teria perdido tempo.
+    // Um cadastro que nunca foi confirmado não conta: ninguém provou ser
+    // dono daquele e-mail. Ele é apagado se a troca for confirmada.
     const jaUsado = await prisma.usuario.findUnique({ where: { email: emailNovo } });
-    if (jaUsado) {
+    if (jaUsado?.email_confirmado_em) {
       return res.status(409).json({ erro: 'Esse e-mail já está cadastrado em outra conta.' });
     }
 
@@ -190,7 +190,11 @@ async function confirmarTrocaEmail(req, res) {
       // Entre o pedido e o clique alguém pode ter cadastrado esse e-mail.
       // Sem esta conferência, o update falharia com erro de campo único.
       const jaUsado = await tx.usuario.findUnique({ where: { email: registro.email_novo } });
-      if (jaUsado) return { ok: false, conflito: true };
+      if (jaUsado?.email_confirmado_em) return { ok: false, conflito: true };
+
+      // Cadastro pendente com esse e-mail: quem clicou neste link acabou
+      // de provar que a caixa é sua, então o pendente sai do caminho.
+      if (jaUsado) await tx.usuario.delete({ where: { id_usuario: jaUsado.id_usuario } });
 
       const antes = await tx.usuario.update({
         where: { id_usuario: registro.id_usuario },

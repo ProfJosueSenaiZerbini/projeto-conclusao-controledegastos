@@ -38,6 +38,8 @@
                 <img src="/img/VerdanzIcone.png" alt="">
                 <strong>Verdan<span>z</span></strong>
             </a>
+            <!-- ETAPA 1: o formulário -->
+            <div id="etapaFormulario" class="acesso__caixa">
             <div>
                 <h1>Criar conta</h1>
                 <p class="suave">Quatro campos e pronto.</p>
@@ -76,6 +78,43 @@
             </form>
 
             <p>Já tem conta? <a href="/entrar"><strong>Entrar</strong></a></p>
+            </div>
+
+            <!-- ETAPA 2: esperando o clique no link do e-mail.
+                 Esta tela pergunta ao servidor de tempos em tempos e vai
+                 sozinha para o login quando a confirmação chega. -->
+            <div id="etapaAguardando" class="acesso__caixa" hidden>
+                <div class="aguardando__icone" id="iconeAguardando" aria-hidden="true">
+                    <i class="fa-regular fa-envelope"></i>
+                </div>
+                <div>
+                    <h1 id="tituloAguardando" tabindex="-1">Confirme seu e-mail</h1>
+                    <p class="suave">Enviamos um link para <strong id="emailEnviado" class="aguardando__email"></strong>. Abra o e-mail e clique no link para ativar sua conta.</p>
+                </div>
+
+                <p class="aguardando__estado" id="estadoAguardando" role="status">
+                    <span class="girando" id="girando" aria-hidden="true"></span>
+                    <span id="textoEstado">Esperando a confirmação...</span>
+                </p>
+                <p class="ajuda" id="prazoLink" hidden></p>
+
+                <div id="recadoAguardando" aria-live="polite"></div>
+
+                <details class="aguardando__ajuda" id="ajudaNaoChegou">
+                    <summary>O e-mail não chegou?</summary>
+                    <ul>
+                        <li>Pode levar alguns minutos. Esta tela continua esperando.</li>
+                        <li>Procure nas pastas <strong>Spam</strong>, <strong>Lixo eletrônico</strong> e <strong>Promoções</strong>.</li>
+                        <li>Confira se o endereço acima está certo. Se não estiver, refaça o cadastro.</li>
+                    </ul>
+                </details>
+
+                <div class="pilha--p">
+                    <button type="button" class="botao botao--linha botao--largo" id="botaoReenviar">Reenviar o e-mail</button>
+                    <a href="/criar-conta" id="linkCorrigir">Errei o e-mail: refazer o cadastro</a>
+                </div>
+                <p class="ajuda">Pode deixar esta aba aberta: quando você confirmar, ela leva você para o login sozinha.</p>
+            </div>
         </div>
     </main>
 

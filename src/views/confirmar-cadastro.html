@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirmar cadastro | Verdanz</title>
+    <link rel="icon" href="/img/VerdanzIcone.png">
+    <script src="/js/tema.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="/css/verdanz.css" rel="stylesheet">
+</head>
+<body class="acesso" data-pagina="confirmar-cadastro">
+
+    <!-- Lado verde: some no celular, onde só o conteúdo importa. -->
+    <section class="acesso__lado" aria-label="Sobre o Verdanz">
+        <a class="marca marca--escura " href="/" title="Página inicial do Verdanz">
+                <img src="/img/VerdanzIcone.png" alt="">
+                <strong>Verdan<span>z</span></strong>
+            </a>
+        <div>
+            <h2>Bem-vindo ao Verdanz.</h2>
+            <ul>
+                <li><i class="fa-solid fa-check" aria-hidden="true"></i> Seu e-mail confirmado protege a sua conta</li>
+                <li><i class="fa-solid fa-check" aria-hidden="true"></i> É por ele que você recupera a senha</li>
+                <li><i class="fa-solid fa-check" aria-hidden="true"></i> Depois, é só entrar e começar</li>
+            </ul>
+        </div>
+        <p class="pequeno">Seu dinheiro, seu futuro.</p>
+    </section>
+
+    <main class="acesso__form">
+        <div class="acesso__caixa">
+            <a class="marca marca--escura acesso__marca-celular" href="/" title="Página inicial do Verdanz">
+                <img src="/img/VerdanzIcone.png" alt="">
+                <strong>Verdan<span>z</span></strong>
+            </a>
+
+            <!-- Conferindo o link -->
+            <div id="etapaConferindo" class="acesso__caixa">
+                <h1>Confirmando seu e-mail</h1>
+                <p class="aguardando__estado" role="status">
+                    <span class="girando" aria-hidden="true"></span>
+                    <span>Só um instante...</span>
+                </p>
+            </div>
+
+            <!-- Deu certo -->
+            <div id="etapaSucesso" class="acesso__caixa" hidden>
+                <div class="aguardando__icone aguardando__icone--ok" aria-hidden="true">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div>
+                    <h1 id="tituloSucesso" tabindex="-1">Conta criada com sucesso!</h1>
+                    <p class="suave" id="textoSucesso"></p>
+                </div>
+                <div class="recado recado--ok">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <div>Você já pode <strong>fechar esta aba</strong> e fazer o login. Se a tela do cadastro ainda estiver aberta, ela vai para o login sozinha.</div>
+                </div>
+                <a class="botao botao--largo" id="linkEntrar" href="/entrar?confirmado=1">Entrar agora</a>
+            </div>
+
+            <!-- Não deu -->
+            <div id="etapaErro" class="acesso__caixa" hidden>
+                <div>
+                    <h1 id="tituloErro" tabindex="-1">Não foi possível confirmar</h1>
+                </div>
+                <div id="recado" aria-live="polite"></div>
+                <div class="pilha--p">
+                    <button type="button" class="botao botao--largo" id="botaoTentarDeNovo" hidden>Tentar de novo</button>
+                    <a class="botao botao--linha botao--largo" href="/entrar">Entrar para receber um novo link</a>
+                    <a href="/criar-conta">Criar a conta de novo</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/base.js"></script>
+    <script src="/js/acesso.js"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@ CREATE TABLE `usuario` (
     `email` VARCHAR(100) NOT NULL,
     `senha` VARCHAR(255) NOT NULL,
     `data_cadastro` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `email_confirmado_em` DATETIME(3) NULL,
 
     UNIQUE INDEX `usuario_cpf_cnpj_key`(`cpf_cnpj`),
     UNIQUE INDEX `usuario_email_key`(`email`),

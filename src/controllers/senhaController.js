@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const prisma = require('../prisma');
 const { enviarEmail } = require('../email');
 const { gerarToken, hashDoToken, urlDoSite, buscarTokenValido } = require('../tokens');
+const { normalizarEmail, emailValido } = require('../validacaoEmail');
 
 // ---- ESQUECI A SENHA ----
 //
@@ -64,9 +65,9 @@ async function processarPedido(email) {
 
 // POST /api/usuario/esqueci-senha
 async function esqueciSenha(req, res) {
-  const email = String(req.body?.email || '').trim();
+  const email = normalizarEmail(req.body?.email);
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!emailValido(email)) {
     return res.status(400).json({ erro: 'Informe um e-mail válido.' });
   }
 
@@ -135,6 +136,14 @@ async function redefinirSenha(req, res) {
       await tx.usuario.update({
         where: { id_usuario: registro.id_usuario },
         data: { senha: senhaHash },
+      });
+
+      // Abrir o link que chegou na caixa já prova que a pessoa é dona do
+      // e-mail. Se o cadastro ainda não estava confirmado, fica agora:
+      // não faria sentido trocar a senha e continuar sem conseguir entrar.
+      await tx.usuario.updateMany({
+        where: { id_usuario: registro.id_usuario, email_confirmado_em: null },
+        data: { email_confirmado_em: new Date() },
       });
 
       // Trocar a senha cancela os pedidos de troca de e-mail e de exclusão
